@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🏭 Sentence Factory</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --belt-dark:    #1a1a2e;
+  --belt-mid:     #16213e;
+  --belt-steel:   #0f3460;
+  --belt-orange:  #e94560;
+  --belt-gold:    #f5a623;
+  --belt-green:   #00cc66;
+  --belt-teal:    #00b4d8;
+  --belt-purple:  #7b2fff;
+  --text-bright:  #f0f4ff;
+  --text-muted:   #8899bb;
+  --card-bg:      #1e2a45;
+  --slot-idle:    rgba(255,255,255,0.07);
+  --slot-hover:   rgba(99,180,255,0.25);
+  --slot-valid:   rgba(0,204,102,0.3);
+  --slot-invalid: rgba(233,69,96,0.3);
+  --gear-color:   #2a3a5c;
+  --font-display: 'Courier New', Courier, monospace;
+  --font-ui:      system-ui, -apple-system, sans-serif;
+  --fs-base:      clamp(11px, 1.5vw, 16px);
+  --fs-sm:        clamp(9px, 1.2vw, 13px);
+  --fs-lg:        clamp(13px, 2vw, 20px);
+  --fs-xl:        clamp(18px, 3vw, 36px);
+  --fs-2xl:       clamp(24px, 5vw, 60px);
+  --radius:       8px;
+  --shadow:       0 4px 20px rgba(0,0,0,0.5);
+}
+html, body {
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: var(--belt-dark);
+  font-family: var(--font-ui);
+  font-size: var(--fs-base);
+  color: var(--text-bright);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CANVAS (background particles/belts)
+═══════════════════════════════════════════════════════════════ */
+#bgCanvas {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════════════════════════ */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 10;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.screen.hidden {
+  opacity: 0; pointer-events: none; transform: scale(0.96);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   START SCREEN
+═══════════════════════════════════════════════════════════════ */
+#startScreen {
+  background: radial-gradient(ellipse at 50% 30%, #1a2a5e 0%, var(--belt-dark) 70%);
+}
+.factory-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-align: center;
+  background: linear-gradient(135deg, var(--belt-gold) 0%, var(--belt-orange) 50%, #ff6ef7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  margin-bottom: 6px;
+  line-height: 1.1;
+}
+.factory-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.start-belt {
+  width: min(380px, 90vw);
+  height: 56px;
+  background: var(--belt-mid);
+  border: 2px solid var(--gear-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 20px;
+}
+.start-belt-inner {
+  display: flex; align-items: center;
+  height: 100%;
+  animation: beltScroll 4s linear infinite;
+  white-space: nowrap;
+  gap: 12px;
+  padding: 0 12px;
+}
+.mini-card {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: var(--fs-sm);
+  font-family: var(--font-display);
+  font-weight: 700;
+  border: 1.5px solid rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+@keyframes beltScroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+.hs-badge {
+  background: var(--card-bg);
+  border: 1px solid var(--belt-steel);
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-size: var(--fs-sm);
+  color: var(--belt-gold);
+  margin-bottom: 22px;
+}
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  padding: 12px 28px;
+  border: none; cursor: pointer;
+  border-radius: var(--radius);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+}
+.btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.btn:active { transform: translateY(0); filter: brightness(0.95); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--belt-orange), #ff6a00);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(233,69,96,0.45);
+}
+.btn-secondary {
+  background: var(--belt-steel);
+  color: var(--text-bright);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.btn-sm { padding: 8px 18px; font-size: var(--fs-sm); }
+
+/* ═══════════════════════════════════════════════════════════════
+   INSTRUCTIONS OVERLAY
+═══════════════════════════════════════════════════════════════ */
+#instructionsScreen {
+  background: rgba(10,12,28,0.96);
+  backdrop-filter: blur(8px);
+}
+.instr-box {
+  width: min(560px, 94vw);
+  min-height: min(460px, 80vh);
+  background: var(--belt-mid);
+  border: 2px solid var(--belt-steel);
+  border-radius: 14px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.instr-header {
+  background: var(--belt-steel);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.instr-header h2 { font-size: var(--fs-lg); font-family: var(--font-display); }
+.instr-dots { display: flex; gap: 7px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: background 0.3s; }
+.dot.active { background: var(--belt-gold); }
+.instr-body { flex: 1; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
+.instr-page { display: none; }
+.instr-page.active { display: flex; flex-direction: column; gap: 10px; }
+.instr-page h3 { font-size: var(--fs-lg); color: var(--belt-gold); font-family: var(--font-display); }
+.instr-page p { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.6; }
+
+/* ── graphic instruction SVGs ── */
+.svg-instr {
+  width: 100%; height: clamp(130px, 22vh, 190px);
+  margin: 6px 0; display: block; overflow: visible;
+}
+/* belt card pulse on p1 */
+@keyframes cardPulse  { 0%,100%{transform:translateY(0)}  50%{transform:translateY(-6px)} }
+@keyframes cardDrop   { 0%{transform:translateY(-18px);opacity:0} 60%{transform:translateY(4px)} 100%{transform:translateY(0);opacity:1} }
+@keyframes glowPulse  { 0%,100%{opacity:0.5} 50%{opacity:1} }
+@keyframes beltMove   { from{transform:translateX(0)} to{transform:translateX(-80px)} }
+@keyframes gearTurn   { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes starPop    { 0%{transform:scale(0);opacity:0} 70%{transform:scale(1.3)} 100%{transform:scale(1);opacity:1} }
+@keyframes arrowBlink { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+.i-belt-group  { animation: beltMove 2s linear infinite; }
+.i-card-float  { animation: cardPulse 1.8s ease-in-out infinite; }
+.i-card-float2 { animation: cardPulse 1.8s ease-in-out 0.4s infinite; }
+.i-card-float3 { animation: cardPulse 1.8s ease-in-out 0.8s infinite; }
+.i-gear        { transform-origin: 24px 24px; animation: gearTurn 2.4s linear infinite; }
+.i-gear-rev    { transform-origin: 24px 24px; animation: gearTurn 2.4s linear infinite reverse; }
+.i-glow        { animation: glowPulse 1.4s ease-in-out infinite; }
+.i-arrow       { animation: arrowBlink 1s ease-in-out infinite; }
+.i-star1       { animation: starPop 0.5s 0.1s ease both; }
+.i-star2       { animation: starPop 0.5s 0.3s ease both; }
+.i-star3       { animation: starPop 0.5s 0.5s ease both; }
+
+/* score table on p4 */
+
+
+.instr-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(0,0,0,0.2);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GAME SCREEN
+═══════════════════════════════════════════════════════════════ */
+#gameScreen {
+  background: transparent;
+  padding: 0;
+  justify-content: flex-start;
+}
+.game-layout {
+  width: 100%; height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas: "hud" "stage" "slots" "belt";
+  overflow: hidden;
+}
+
+/* HUD */
+.hud {
+  grid-area: hud;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(15,15,40,0.9);
+  border-bottom: 1px solid var(--belt-steel);
+  z-index: 20;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.hud-block {
+  display: flex; align-items: center; gap: 6px;
+  flex-shrink: 0;
+}
+.hud-label { font-size: var(--fs-sm); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.hud-val {
+  font-size: var(--fs-lg); font-family: var(--font-display); font-weight: 900;
+  color: var(--belt-gold);
+}
+.lives-display { display: flex; gap: 4px; }
+.life-icon { font-size: 16px; transition: transform 0.3s; }
+.life-icon.lost { opacity: 0.25; transform: scale(0.7); }
+.round-badge {
+  background: var(--belt-steel);
+  padding: 4px 12px; border-radius: 20px;
+  font-size: var(--fs-sm); font-family: var(--font-display);
+}
+.timer-wrap {
+  display: flex; align-items: center; gap: 6px;
+}
+.timer-ring-wrap { width: 36px; height: 36px; flex-shrink: 0; }
+.timer-ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+#timerCircle {
+  fill: none; stroke: var(--belt-orange); stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s linear, stroke 0.4s;
+}
+.timer-text {
+  font-size: var(--fs-lg); font-family: var(--font-display); font-weight: 900;
+  color: var(--belt-orange);
+}
+.diff-badge {
+  padding: 3px 10px; border-radius: 10px; font-size: var(--fs-sm);
+  font-family: var(--font-display); font-weight: 700;
+}
+.diff-easy   { background: rgba(0,204,102,0.2); color: var(--belt-green); border: 1px solid var(--belt-green); }
+.diff-medium { background: rgba(245,166,35,0.2); color: var(--belt-gold); border: 1px solid var(--belt-gold); }
+.diff-hard   { background: rgba(233,69,96,0.2); color: var(--belt-orange); border: 1px solid var(--belt-orange); }
+.combo-badge {
+  padding: 3px 10px; border-radius: 10px; font-size: var(--fs-sm);
+  font-family: var(--font-display); font-weight: 700;
+  background: rgba(123,47,255,0.25); color: #c084fc; border: 1px solid #7b2fff;
+  opacity: 0; transition: opacity 0.3s;
+}
+.combo-badge.show { opacity: 1; }
+
+/* STAGE */
+.stage {
+  grid-area: stage;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px;
+  position: relative;
+  overflow: hidden;
+}
+.sentence-target {
+  width: min(700px, 96%);
+  background: rgba(30,42,69,0.7);
+  border: 1.5px solid var(--belt-steel);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+.sentence-target strong { color: var(--belt-teal); }
+
+/* ASSEMBLY SLOTS */
+.slots-area {
+  grid-area: slots;
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(10,15,35,0.8);
+  border-top: 1px solid var(--belt-steel);
+  min-height: 70px;
+}
+.word-slot {
+  min-width: 80px; padding: 10px 14px;
+  border: 2px dashed rgba(99,180,255,0.35);
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: var(--fs-base);
+  font-family: var(--font-display);
+  font-weight: 700;
+  position: relative;
+  cursor: pointer;
+  background: var(--slot-idle);
+  transition: background 0.25s, border-color 0.25s, transform 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.word-slot:hover { background: var(--slot-hover); border-color: rgba(99,180,255,0.7); transform: translateY(-2px); }
+.word-slot.drag-over { background: var(--slot-hover); border-color: var(--belt-teal); transform: scale(1.05); }
+.word-slot.valid   { background: var(--slot-valid); border-color: var(--belt-green); }
+.word-slot.invalid { background: var(--slot-invalid); border-color: var(--belt-orange); animation: shake 0.4s ease; }
+.word-slot.filled  { cursor: default; background: rgba(30,42,69,0.9); border-style: solid; border-color: rgba(255,255,255,0.15); }
+.slot-type-label {
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-muted); font-family: var(--font-ui);
+}
+.slot-content { min-height: 18px; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 60%{transform:translateX(5px)} }
+
+
+
+/* CONVEYOR BELT AREA */
+.belt-area {
+  grid-area: belt;
+  position: relative;
+  height: clamp(80px, 15vh, 120px);
+  background: var(--belt-mid);
+  border-top: 3px solid var(--belt-steel);
+  overflow: hidden;
+}
+
+.belt-stripe {
+  position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 20px,
+    transparent 20px, transparent 40px
+  );
+  animation: stripeMove 1.5s linear infinite;
+}
+@keyframes stripeMove { from{background-position:0 0} to{background-position:40px 0} }
+.belt-gear {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: clamp(32px,5vw,48px); height: clamp(32px,5vw,48px);
+  flex-shrink: 0; z-index: 5;
+}
+.belt-gear.left  { left: 4px; }
+.belt-gear.right { right: 4px; }
+.gear-svg { width: 100%; height: 100%; animation: gearSpin 2s linear infinite; }
+.gear-svg.rev { animation-direction: reverse; }
+@keyframes gearSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+/* Word Cards on Belt */
+.word-card {
+  display: inline-flex; flex-direction: column; align-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  border: 2px solid rgba(255,255,255,0.18);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-base);
+  cursor: grab;
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: absolute;
+  transition: transform 0.15s, box-shadow 0.15s;
+  z-index: 10;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  background: var(--card-bg);
+}
+.word-card:hover { transform: translateY(-4px) scale(1.04); box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+.word-card.dragging { opacity: 0.85; cursor: grabbing; z-index: 999; transform: scale(1.08); box-shadow: 0 12px 30px rgba(0,0,0,0.6); }
+.word-card.used { opacity: 0.2; pointer-events: none; }
+.card-pos-label { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-ui); opacity: 0.7; }
+
+/* Floating drag ghost */
+#dragGhost {
+  position: fixed; z-index: 9999; pointer-events: none;
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   OVERLAYS: Feedback / Round / Game Over
+═══════════════════════════════════════════════════════════════ */
+.overlay-panel {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8,10,25,0.88);
+  backdrop-filter: blur(6px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.overlay-panel.show { opacity: 1; pointer-events: all; }
+.panel-box {
+  background: var(--belt-mid);
+  border: 2px solid var(--belt-steel);
+  border-radius: 14px;
+  padding: 30px 36px;
+  text-align: center;
+  max-width: 380px;
+  width: 90vw;
+  box-shadow: var(--shadow);
+}
+.panel-box h2 { font-size: var(--fs-xl); font-family: var(--font-display); margin-bottom: 8px; }
+.panel-box p  { color: var(--text-muted); font-size: var(--fs-base); margin-bottom: 16px; line-height: 1.6; }
+.score-breakdown { margin: 12px 0; }
+.score-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: var(--fs-sm); border-bottom: 1px solid rgba(255,255,255,0.05); }
+.score-row .lbl { color: var(--text-muted); }
+.score-row .val { color: var(--belt-gold); font-family: var(--font-display); font-weight: 700; }
+.star-display { display: flex; justify-content: center; gap: 6px; font-size: 28px; margin: 10px 0; }
+.panel-btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+
+/* Confetti canvas */
+#confettiCanvas {
+  position: fixed; inset: 0; pointer-events: none; z-index: 98;
+  width: 100%; height: 100%;
+  display: none;
+}
+
+/* Toast */
+#toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--belt-steel); color: var(--text-bright);
+  padding: 10px 22px; border-radius: 20px;
+  font-size: var(--fs-sm); font-weight: 700;
+  z-index: 200; pointer-events: none;
+  opacity: 0; transition: opacity 0.3s, transform 0.3s;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Score pop */
+.score-pop {
+  position: fixed; z-index: 300; pointer-events: none;
+  font-family: var(--font-display); font-weight: 900;
+  font-size: var(--fs-lg); color: var(--belt-gold);
+  animation: scoreFloat 1.2s ease forwards;
+  text-shadow: 0 0 10px rgba(245,166,35,0.8);
+}
+@keyframes scoreFloat { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-50px)} }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE TWEAKS
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 500px) {
+  .hud { padding: 5px 8px; gap: 5px; }
+  .pos-grid { grid-template-columns: 1fr; }
+  .word-slot { min-width: 64px; padding: 8px 10px; font-size: 11px; }
+}
+@media (max-height: 600px) {
+  .belt-area { height: 70px; }
+  .slots-area { min-height: 55px; padding: 5px; }
+  .sentence-target { padding: 6px 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background Canvas -->
+<canvas id="bgCanvas"></canvas>
+<canvas id="confettiCanvas"></canvas>
+<div id="dragGhost" class="word-card"></div>
+<div id="toast"></div>
+
+<!-- ═══════════════════ START SCREEN ═══════════════════ -->
+<div id="startScreen" class="screen">
+  <h1 class="factory-title">🏭 SENTENCE FACTORY</h1>
+  <p class="factory-sub">Build Sentences • Master Grammar • Ship Success</p>
+
+  <!-- Mini conveyor demo -->
+  <div class="start-belt">
+    <div class="start-belt-inner" id="startBeltInner"></div>
+  </div>
+
+  <div class="hs-badge" id="hsBadge">🏆 High Score: <strong id="hsDisplay">0</strong></div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" id="btnPlay">▶ PLAY NOW</button>
+    <button class="btn btn-secondary" id="btnHowTo">📖 HOW TO PLAY</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ INSTRUCTIONS ═══════════════════ -->
+<div id="instructionsScreen" class="screen hidden">
+  <div class="instr-box">
+    <div class="instr-header">
+      <h2>📖 HOW TO PLAY</h2>
+      <div class="instr-dots">
+        <div class="dot active" data-page="0"></div>
+        <div class="dot" data-page="1"></div>
+        <div class="dot" data-page="2"></div>
+        <div class="dot" data-page="3"></div>
+      </div>
+    </div>
+    <div class="instr-body">
+
+      <!-- ══ PAGE 1: Factory Overview ══ -->
+      <div class="instr-page active" id="instrP0">
+        <h3>🏭 Welcome to the Factory!</h3>
+        <svg class="svg-instr" viewBox="0 0 500 170" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="beltClip"><rect x="38" y="58" width="424" height="52" rx="4"/></clipPath>
+          </defs>
+          <rect width="500" height="170" fill="#0d1526" rx="10"/>
+          <!-- chimney + smoke -->
+          <rect x="74" y="30" width="12" height="32" fill="#1e2a45"/>
+          <ellipse cx="80" cy="26" rx="7" ry="5" fill="#263a55" class="i-glow"/>
+          <ellipse cx="80" cy="16" rx="5" ry="4" fill="#263a55" opacity="0.6" class="i-glow"/>
+          <rect x="414" y="24" width="12" height="38" fill="#1e2a45"/>
+          <ellipse cx="420" cy="20" rx="7" ry="5" fill="#263a55" class="i-glow"/>
+          <!-- belt platform -->
+          <rect x="38" y="60" width="424" height="50" fill="#16213e" rx="5"/>
+          <!-- animated stripes -->
+          <g clip-path="url(#beltClip)" class="i-belt-group">
+            <rect x="-80" y="60" width="700" height="50"
+              fill="url(#stripes)" opacity="0.08"/>
+            <line x1="0"   y1="58" x2="0"   y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="40"  y1="58" x2="40"  y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="80"  y1="58" x2="80"  y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="120" y1="58" x2="120" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="160" y1="58" x2="160" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="200" y1="58" x2="200" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="240" y1="58" x2="240" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="280" y1="58" x2="280" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="320" y1="58" x2="320" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="360" y1="58" x2="360" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="400" y1="58" x2="400" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="440" y1="58" x2="440" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+            <line x1="480" y1="58" x2="480" y2="115" stroke="white" stroke-width="18" opacity="0.04"/>
+          </g>
+          <!-- left gear -->
+          <g transform="translate(38,85)" class="i-gear">
+            <circle r="17" fill="#2a3a5c" stroke="#0f3460" stroke-width="2"/>
+            <rect x="-4" y="-21" width="8" height="10" rx="2" fill="#0f3460"/>
+            <rect x="-4" y="11"  width="8" height="10" rx="2" fill="#0f3460"/>
+            <rect x="-21" y="-4" width="10" height="8" rx="2" fill="#0f3460"/>
+            <rect x="11"  y="-4" width="10" height="8" rx="2" fill="#0f3460"/>
+            <circle r="5" fill="#16213e"/><circle r="2" fill="#0f3460"/>
+          </g>
+          <!-- right gear -->
+          <g transform="translate(462,85)" class="i-gear-rev">
+            <circle r="17" fill="#2a3a5c" stroke="#0f3460" stroke-width="2"/>
+            <rect x="-4" y="-21" width="8" height="10" rx="2" fill="#0f3460"/>
+            <rect x="-4" y="11"  width="8" height="10" rx="2" fill="#0f3460"/>
+            <rect x="-21" y="-4" width="10" height="8" rx="2" fill="#0f3460"/>
+            <rect x="11"  y="-4" width="10" height="8" rx="2" fill="#0f3460"/>
+            <circle r="5" fill="#16213e"/><circle r="2" fill="#0f3460"/>
+          </g>
+          <!-- word cards on belt -->
+          <g transform="translate(62,68)" class="i-card-float">
+            <rect width="70" height="30" rx="5" fill="#c0392b33" stroke="#c0392b" stroke-width="1.5"/>
+            <text x="7" y="11" fill="#8899bb" font-size="7" font-family="sans-serif">NOUN</text>
+            <text x="35" y="24" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">cat</text>
+          </g>
+          <g transform="translate(156,68)" class="i-card-float2">
+            <rect width="70" height="30" rx="5" fill="#e6780033" stroke="#e67e22" stroke-width="1.5"/>
+            <text x="7" y="11" fill="#8899bb" font-size="7" font-family="sans-serif">VERB</text>
+            <text x="35" y="24" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">runs</text>
+          </g>
+          <g transform="translate(250,68)" class="i-card-float3">
+            <rect width="70" height="30" rx="5" fill="#c9a80033" stroke="#c9a800" stroke-width="1.5"/>
+            <text x="7" y="11" fill="#8899bb" font-size="7" font-family="sans-serif">ADJ</text>
+            <text x="35" y="24" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">fast</text>
+          </g>
+          <g transform="translate(344,68)" class="i-card-float">
+            <rect width="70" height="30" rx="5" fill="#2980b933" stroke="#2980b9" stroke-width="1.5"/>
+            <text x="7" y="11" fill="#8899bb" font-size="7" font-family="sans-serif">PRON</text>
+            <text x="35" y="24" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">she</text>
+          </g>
+          <!-- arrows pointing down to slots -->
+          <text x="97"  y="127" text-anchor="middle" fill="#c0392b" font-size="12" class="i-arrow">↓</text>
+          <text x="191" y="127" text-anchor="middle" fill="#e67e22" font-size="12" class="i-arrow">↓</text>
+          <text x="285" y="127" text-anchor="middle" fill="#c9a800" font-size="12" class="i-arrow">↓</text>
+          <text x="379" y="127" text-anchor="middle" fill="#2980b9" font-size="12" class="i-arrow">↓</text>
+          <!-- assembly slots -->
+          <rect x="58"  y="132" width="78" height="28" rx="5" fill="none" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="97"  y="150" text-anchor="middle" fill="#8899bb" font-size="9" font-family="sans-serif">NOUN</text>
+          <rect x="152" y="132" width="78" height="28" rx="5" fill="none" stroke="#e67e22" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="191" y="150" text-anchor="middle" fill="#8899bb" font-size="9" font-family="sans-serif">VERB</text>
+          <rect x="246" y="132" width="78" height="28" rx="5" fill="none" stroke="#c9a800" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="285" y="150" text-anchor="middle" fill="#8899bb" font-size="9" font-family="sans-serif">ADJ</text>
+          <rect x="340" y="132" width="78" height="28" rx="5" fill="#00cc6618" stroke="#00cc66" stroke-width="1.5"/>
+          <text x="379" y="146" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">she</text>
+          <text x="379" y="157" text-anchor="middle" fill="#00cc66" font-size="7" font-family="sans-serif">PLACED ✓</text>
+        </svg>
+        <p>Words ride the conveyor belt from right to left. <strong style="color:var(--belt-gold)">Drag</strong> each card into its matching grammar slot below. Fill all slots, then <strong style="color:var(--belt-teal)">submit</strong> to ship the sentence and earn points!</p>
+      </div>
+
+      <!-- ══ PAGE 2: Drag & Drop Mechanics ══ -->
+      <div class="instr-page" id="instrP1">
+        <h3>🖱 How to Place Words</h3>
+        <svg class="svg-instr" viewBox="0 0 500 175" xmlns="http://www.w3.org/2000/svg">
+          <rect width="500" height="175" fill="#0d1526" rx="10"/>
+          <!-- dividers -->
+          <line x1="167" y1="8" x2="167" y2="167" stroke="#0f3460" stroke-width="1"/>
+          <line x1="334" y1="8" x2="334" y2="167" stroke="#0f3460" stroke-width="1"/>
+          <!-- col labels -->
+          <text x="83"  y="167" text-anchor="middle" fill="#00cc66" font-size="8" font-family="sans-serif">✓ Correct Drop</text>
+          <text x="250" y="167" text-anchor="middle" fill="#e94560" font-size="8" font-family="sans-serif">✗ Wrong Type</text>
+          <text x="417" y="167" text-anchor="middle" fill="#00b4d8" font-size="8" font-family="sans-serif">↩ Undo Placement</text>
+
+          <!-- COL 1: correct -->
+          <g transform="translate(22,14)" class="i-card-float">
+            <rect width="72" height="32" rx="5" fill="#c0392b33" stroke="#c0392b" stroke-width="1.8"/>
+            <text x="8" y="12" fill="#8899bb" font-size="7" font-family="sans-serif">🟥 NOUN</text>
+            <text x="36" y="26" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">cat</text>
+          </g>
+          <text x="58" y="62" text-anchor="middle" fill="#00cc66" font-size="18" class="i-arrow">↓</text>
+          <rect x="22" y="70" width="72" height="32" rx="5" fill="#00cc6622" stroke="#00cc66" stroke-width="2"/>
+          <text x="58" y="82" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">NOUN slot</text>
+          <text x="58" y="96" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">cat</text>
+          <rect x="22" y="112" width="72" height="20" rx="4" fill="#00cc6618"/>
+          <text x="58" y="126" text-anchor="middle" fill="#00cc66" font-size="9" font-weight="700">CORRECT  +15 pts</text>
+          <rect x="22" y="136" width="72" height="20" rx="4" fill="#c0392b18"/>
+          <text x="58" y="150" text-anchor="middle" fill="#8899bb" font-size="8">place bonus</text>
+
+          <!-- COL 2: wrong -->
+          <g transform="translate(189,14)" class="i-card-float2">
+            <rect width="72" height="32" rx="5" fill="#c0392b33" stroke="#c0392b" stroke-width="1.8"/>
+            <text x="8" y="12" fill="#8899bb" font-size="7" font-family="sans-serif">🟥 NOUN</text>
+            <text x="36" y="26" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">cat</text>
+          </g>
+          <text x="225" y="62" text-anchor="middle" fill="#e94560" font-size="18" class="i-arrow">↓</text>
+          <rect x="189" y="70" width="72" height="32" rx="5" fill="#e9456022" stroke="#e94560" stroke-width="2"/>
+          <text x="225" y="82" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">VERB slot</text>
+          <text x="225" y="96" text-anchor="middle" fill="#e94560" font-size="17" font-weight="900">✗</text>
+          <rect x="189" y="112" width="72" height="20" rx="4" fill="#e9456018"/>
+          <text x="225" y="126" text-anchor="middle" fill="#e94560" font-size="9" font-weight="700">WRONG  −1 life</text>
+          <rect x="189" y="136" width="72" height="20" rx="4" fill="#16213e"/>
+          <text x="225" y="150" text-anchor="middle" fill="#8899bb" font-size="8">type mismatch</text>
+
+          <!-- COL 3: undo -->
+          <rect x="356" y="70" width="72" height="32" rx="5" fill="#2980b922" stroke="#2980b9" stroke-width="2"/>
+          <text x="392" y="82" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">NOUN slot</text>
+          <text x="392" y="96" text-anchor="middle" fill="#f0f4ff" font-size="12" font-family="Courier New" font-weight="700">she</text>
+          <text x="392" y="62" text-anchor="middle" fill="#00b4d8" font-size="10" class="i-arrow">click / tap</text>
+          <text x="392" y="14" text-anchor="middle" fill="#8899bb" font-size="8">word returns to belt</text>
+          <text x="392" y="28" text-anchor="middle" fill="#8899bb" font-size="16">↑</text>
+          <g transform="translate(356,36)" opacity="0.4">
+            <rect width="72" height="26" rx="5" fill="#2980b933" stroke="#2980b9" stroke-width="1.5"/>
+            <text x="36" y="18" text-anchor="middle" fill="#8899bb" font-size="12" font-family="Courier New">she</text>
+          </g>
+          <rect x="356" y="112" width="72" height="20" rx="4" fill="#00b4d818"/>
+          <text x="392" y="126" text-anchor="middle" fill="#00b4d8" font-size="9" font-weight="700">UNDO FREE</text>
+          <rect x="356" y="136" width="72" height="20" rx="4" fill="#16213e"/>
+          <text x="392" y="150" text-anchor="middle" fill="#8899bb" font-size="8">no penalty</text>
+        </svg>
+        <p>Match each card's <strong style="color:var(--belt-gold)">colour tag</strong> to the slot type. Green = correct (+15 pts), red shake = wrong (−life). Tap a filled slot to take the word back — no penalty for undoing!</p>
+      </div>
+
+      <!-- ══ PAGE 3: Parts of Speech colour legend ══ -->
+      <div class="instr-page" id="instrP2">
+        <h3>🎨 Parts of Speech</h3>
+        <svg class="svg-instr" viewBox="0 0 500 172" xmlns="http://www.w3.org/2000/svg">
+          <rect width="500" height="172" fill="#0d1526" rx="10"/>
+          <!-- row 1 (4 cards) -->
+          <rect x="8"   y="8"  width="110" height="38" rx="6" fill="#c0392b18" stroke="#c0392b" stroke-width="1.5"/>
+          <rect x="8"   y="8"  width="7"   height="38" rx="3" fill="#c0392b"/>
+          <text x="22"  y="22" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">NOUN</text>
+          <text x="22"  y="36" fill="#8899bb" font-size="7.5" font-family="sans-serif">person, place, thing</text>
+
+          <rect x="128" y="8"  width="110" height="38" rx="6" fill="#e6780018" stroke="#e67e22" stroke-width="1.5"/>
+          <rect x="128" y="8"  width="7"   height="38" rx="3" fill="#e67e22"/>
+          <text x="142" y="22" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">VERB</text>
+          <text x="142" y="36" fill="#8899bb" font-size="7.5" font-family="sans-serif">action or state</text>
+
+          <rect x="248" y="8"  width="110" height="38" rx="6" fill="#c9a80018" stroke="#c9a800" stroke-width="1.5"/>
+          <rect x="248" y="8"  width="7"   height="38" rx="3" fill="#c9a800"/>
+          <text x="262" y="22" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">ADJECTIVE</text>
+          <text x="262" y="36" fill="#8899bb" font-size="7.5" font-family="sans-serif">describes a noun</text>
+
+          <rect x="368" y="8"  width="124" height="38" rx="6" fill="#27ae6018" stroke="#27ae60" stroke-width="1.5"/>
+          <rect x="368" y="8"  width="7"   height="38" rx="3" fill="#27ae60"/>
+          <text x="382" y="22" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">ADVERB</text>
+          <text x="382" y="36" fill="#8899bb" font-size="7.5" font-family="sans-serif">modifies a verb</text>
+
+          <!-- row 2 (4 cards) -->
+          <rect x="8"   y="56" width="110" height="38" rx="6" fill="#2980b918" stroke="#2980b9" stroke-width="1.5"/>
+          <rect x="8"   y="56" width="7"   height="38" rx="3" fill="#2980b9"/>
+          <text x="22"  y="70" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">PRONOUN</text>
+          <text x="22"  y="84" fill="#8899bb" font-size="7.5" font-family="sans-serif">replaces a noun</text>
+
+          <rect x="128" y="56" width="110" height="38" rx="6" fill="#8e44ad18" stroke="#8e44ad" stroke-width="1.5"/>
+          <rect x="128" y="56" width="7"   height="38" rx="3" fill="#8e44ad"/>
+          <text x="142" y="70" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">PREPOSITION</text>
+          <text x="142" y="84" fill="#8899bb" font-size="7.5" font-family="sans-serif">shows relation</text>
+
+          <rect x="248" y="56" width="110" height="38" rx="6" fill="#d6338418" stroke="#d63384" stroke-width="1.5"/>
+          <rect x="248" y="56" width="7"   height="38" rx="3" fill="#d63384"/>
+          <text x="262" y="70" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">CONJUNCTION</text>
+          <text x="262" y="84" fill="#8899bb" font-size="7.5" font-family="sans-serif">joins clauses</text>
+
+          <rect x="368" y="56" width="124" height="38" rx="6" fill="#00a89618" stroke="#00a896" stroke-width="1.5"/>
+          <rect x="368" y="56" width="7"   height="38" rx="3" fill="#00a896"/>
+          <text x="382" y="70" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">INTERJECTION</text>
+          <text x="382" y="84" fill="#8899bb" font-size="7.5" font-family="sans-serif">expresses emotion</text>
+
+          <!-- DET row -->
+          <rect x="8"   y="100" width="110" height="38" rx="6" fill="#4a6fa518" stroke="#4a6fa5" stroke-width="1.5"/>
+          <rect x="8"   y="100" width="7"   height="38" rx="3" fill="#4a6fa5"/>
+          <text x="22"  y="114" fill="#f0f4ff" font-size="9"  font-family="sans-serif" font-weight="700">DETERMINER</text>
+          <text x="22"  y="128" fill="#8899bb" font-size="7.5" font-family="sans-serif">the, a, an</text>
+
+          <!-- example sentence -->
+          <rect x="8" y="104" width="484" height="60" rx="6" fill="#16213e"/>
+          <text x="250" y="118" text-anchor="middle" fill="#5566aa" font-size="8" font-family="sans-serif" letter-spacing="2">EXAMPLE</text>
+          <rect x="18"  y="124" width="46" height="24" rx="4" fill="#2980b933" stroke="#2980b9" stroke-width="1.2"/>
+          <text x="41"  y="140" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">She</text>
+          <rect x="72"  y="124" width="58" height="24" rx="4" fill="#27ae6033" stroke="#27ae60" stroke-width="1.2"/>
+          <text x="101" y="140" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">quietly</text>
+          <rect x="138" y="124" width="50" height="24" rx="4" fill="#e6780033" stroke="#e67e22" stroke-width="1.2"/>
+          <text x="163" y="140" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">plays</text>
+          <rect x="196" y="124" width="52" height="24" rx="4" fill="#c9a80033" stroke="#c9a800" stroke-width="1.2"/>
+          <text x="222" y="140" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">sweet</text>
+          <rect x="256" y="124" width="54" height="24" rx="4" fill="#c0392b33" stroke="#c0392b" stroke-width="1.2"/>
+          <text x="283" y="140" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="Courier New" font-weight="700">music</text>
+          <text x="41"  y="158" text-anchor="middle" fill="#2980b9" font-size="7" font-family="sans-serif">PRON</text>
+          <text x="101" y="158" text-anchor="middle" fill="#27ae60" font-size="7" font-family="sans-serif">ADV</text>
+          <text x="163" y="158" text-anchor="middle" fill="#e67e22" font-size="7" font-family="sans-serif">VERB</text>
+          <text x="222" y="158" text-anchor="middle" fill="#c9a800" font-size="7" font-family="sans-serif">ADJ</text>
+          <text x="283" y="158" text-anchor="middle" fill="#c0392b" font-size="7" font-family="sans-serif">NOUN</text>
+        </svg>
+        <p>Each card has a <strong style="color:var(--belt-gold)">colour bar</strong> on the left matching its part of speech. Slot borders share the same colour — pair them up to build a correct sentence.</p>
+      </div>
+
+      <!-- ══ PAGE 4: Scoring & Stars ══ -->
+      <div class="instr-page" id="instrP3">
+        <h3>⭐ Scoring &amp; Stars</h3>
+        <svg class="svg-instr" viewBox="0 0 500 172" xmlns="http://www.w3.org/2000/svg">
+          <rect width="500" height="172" fill="#0d1526" rx="10"/>
+          <!-- heading -->
+          <text x="250" y="22" text-anchor="middle" fill="#f0f4ff" font-size="10" font-family="sans-serif" font-weight="700">TOTAL SCORE ACROSS ALL 10 ROUNDS</text>
+          <!-- progress bar -->
+          <rect x="20" y="32" width="460" height="20" rx="10" fill="#16213e"/>
+          <rect x="20" y="32" width="153" height="20" rx="10" fill="#e6780033"/>
+          <rect x="173" y="32" width="153" height="20" fill="#f5a62333"/>
+          <rect x="326" y="32" width="154" height="20" rx="10" fill="#00cc6633" style="border-radius:0 10px 10px 0"/>
+          <!-- tick lines -->
+          <line x1="173" y1="28" x2="173" y2="58" stroke="#8899bb" stroke-width="1.5"/>
+          <line x1="326" y1="28" x2="326" y2="58" stroke="#8899bb" stroke-width="1.5"/>
+          <!-- threshold labels above -->
+          <text x="173" y="26" text-anchor="middle" fill="#f5a623" font-size="8.5" font-family="sans-serif">700 pts</text>
+          <text x="326" y="26" text-anchor="middle" fill="#00cc66" font-size="8.5" font-family="sans-serif">1200 pts</text>
+          <!-- zone stars -->
+          <text x="97"  y="47" text-anchor="middle" fill="#e67e22" font-size="10" font-family="sans-serif">★☆☆</text>
+          <text x="250" y="47" text-anchor="middle" fill="#f5a623" font-size="10" font-family="sans-serif">★★☆</text>
+          <text x="404" y="47" text-anchor="middle" fill="#00cc66" font-size="10" font-family="sans-serif">★★★</text>
+          <!-- big star icons -->
+          <text x="97"  y="82" text-anchor="middle" font-size="22" class="i-star1">⭐</text>
+          <text x="250" y="82" text-anchor="middle" font-size="22" class="i-star2">⭐⭐</text>
+          <text x="404" y="82" text-anchor="middle" font-size="22" class="i-star3">⭐⭐⭐</text>
+          <!-- score event pills -->
+          <rect x="10"  y="96" width="86"  height="40" rx="5" fill="#16213e" stroke="#0f3460" stroke-width="1"/>
+          <text x="53"  y="111" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">Correct place</text>
+          <text x="53"  y="128" text-anchor="middle" fill="#00cc66" font-size="13" font-family="Courier New" font-weight="700">+15</text>
+
+          <rect x="104" y="96" width="86"  height="40" rx="5" fill="#16213e" stroke="#0f3460" stroke-width="1"/>
+          <text x="147" y="111" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">Perfect sentence</text>
+          <text x="147" y="128" text-anchor="middle" fill="#00cc66" font-size="13" font-family="Courier New" font-weight="700">+50</text>
+
+          <rect x="198" y="96" width="86"  height="40" rx="5" fill="#16213e" stroke="#0f3460" stroke-width="1"/>
+          <text x="241" y="111" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">Speed bonus</text>
+          <text x="241" y="128" text-anchor="middle" fill="#00b4d8" font-size="13" font-family="Courier New" font-weight="700">+var</text>
+
+          <rect x="292" y="96" width="86"  height="40" rx="5" fill="#16213e" stroke="#0f3460" stroke-width="1"/>
+          <text x="335" y="111" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">Combo bonus</text>
+          <text x="335" y="128" text-anchor="middle" fill="#c084fc" font-size="13" font-family="Courier New" font-weight="700">+15</text>
+
+          <rect x="386" y="96" width="104" height="40" rx="5" fill="#16213e" stroke="#0f3460" stroke-width="1"/>
+          <text x="438" y="111" text-anchor="middle" fill="#8899bb" font-size="7.5" font-family="sans-serif">Wrong place</text>
+          <text x="438" y="128" text-anchor="middle" fill="#e94560" font-size="13" font-family="Courier New" font-weight="700">-life</text>
+
+          <!-- tip row -->
+          <rect x="10" y="143" width="480" height="22" rx="5" fill="#16213e"/>
+          <text x="250" y="158" text-anchor="middle" fill="#8899bb" font-size="8.5" font-family="sans-serif">💡 Tip: submit each sentence quickly for maximum speed bonus points</text>
+        </svg>
+        <p>Stars are awarded based on your <strong style="color:var(--belt-gold)">total score</strong> at game end. You must complete all 10 rounds to earn stars — run out of lives and the factory shuts down with no stars!</p>
+      </div>
+    </div>
+
+    <div class="instr-footer">
+      <button class="btn btn-secondary btn-sm" id="instrBack">← BACK</button>
+      <button class="btn btn-primary btn-sm" id="instrNext">NEXT →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+<div id="gameScreen" class="screen hidden">
+  <div class="game-layout">
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-block">
+        <span class="hud-label">Score</span>
+        <span class="hud-val" id="scoreDisplay">0</span>
+      </div>
+      <div class="hud-block">
+        <div class="lives-display" id="livesDisplay">
+          <span class="life-icon">❤️</span>
+          <span class="life-icon">❤️</span>
+          <span class="life-icon">❤️</span>
+        </div>
+      </div>
+      <div class="hud-block">
+        <div class="round-badge" id="roundBadge">Round 1/10</div>
+      </div>
+      <div class="hud-block">
+        <span class="diff-badge diff-easy" id="diffBadge">EASY</span>
+      </div>
+      <div class="hud-block combo-badge" id="comboBadge">🔥 COMBO ×1</div>
+      <div class="hud-block timer-wrap">
+        <div class="timer-ring-wrap">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+            <circle cx="18" cy="18" r="15.5" id="timerCircle"
+              stroke-dasharray="97.4" stroke-dashoffset="0"/>
+          </svg>
+        </div>
+        <span class="timer-text" id="timerDisplay">25</span>
+      </div>
+    </div>
+
+    <!-- Stage: sentence hint -->
+    <div class="stage">
+      <div class="sentence-target" id="sentenceHint">
+        Arrange the words to form a correct sentence.<br>
+        <strong id="sentenceTemplate"></strong>
+      </div>
+    </div>
+
+    <!-- Assembly Slots -->
+    <div class="slots-area" id="slotsArea"></div>
+
+    <!-- Conveyor Belt -->
+    <div class="belt-area" id="beltArea">
+      <div class="belt-stripe"></div>
+      <!-- Left Gear -->
+      <div class="belt-gear left">
+        <svg class="gear-svg" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="8" fill="var(--belt-steel)"/>
+          <g fill="var(--gear-color)">
+            <rect x="21" y="2" width="6" height="10" rx="2"/>
+            <rect x="21" y="36" width="6" height="10" rx="2"/>
+            <rect x="2" y="21" width="10" height="6" rx="2"/>
+            <rect x="36" y="21" width="10" height="6" rx="2"/>
+            <rect x="7" y="7" width="7" height="7" rx="2" transform="rotate(45 10.5 10.5)"/>
+            <rect x="34" y="7" width="7" height="7" rx="2" transform="rotate(45 37.5 10.5)"/>
+            <rect x="7" y="34" width="7" height="7" rx="2" transform="rotate(45 10.5 37.5)"/>
+            <rect x="34" y="34" width="7" height="7" rx="2" transform="rotate(45 37.5 37.5)"/>
+          </g>
+          <circle cx="24" cy="24" r="5" fill="#1a2a5e"/>
+          <circle cx="24" cy="24" r="2" fill="var(--belt-steel)"/>
+        </svg>
+      </div>
+      <!-- Right Gear -->
+      <div class="belt-gear right">
+        <svg class="gear-svg rev" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="8" fill="var(--belt-steel)"/>
+          <g fill="var(--gear-color)">
+            <rect x="21" y="2" width="6" height="10" rx="2"/>
+            <rect x="21" y="36" width="6" height="10" rx="2"/>
+            <rect x="2" y="21" width="10" height="6" rx="2"/>
+            <rect x="36" y="21" width="10" height="6" rx="2"/>
+            <rect x="7" y="7" width="7" height="7" rx="2" transform="rotate(45 10.5 10.5)"/>
+            <rect x="34" y="7" width="7" height="7" rx="2" transform="rotate(45 37.5 10.5)"/>
+            <rect x="7" y="34" width="7" height="7" rx="2" transform="rotate(45 10.5 37.5)"/>
+            <rect x="34" y="34" width="7" height="7" rx="2" transform="rotate(45 37.5 37.5)"/>
+          </g>
+          <circle cx="24" cy="24" r="5" fill="#1a2a5e"/>
+          <circle cx="24" cy="24" r="2" fill="var(--belt-steel)"/>
+        </svg>
+      </div>
+      <!-- Word cards injected here -->
+      <div id="beltCards" style="position:absolute;inset:0;overflow:hidden;pointer-events:all;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ RESULT PANELS ═══════════════════ -->
+<div class="overlay-panel" id="gameOverPanel">
+  <div class="panel-box">
+    <h2 id="gameOverTitle">🏭 Production Complete!</h2>
+    <p id="gameOverMsg"></p>
+    <div class="star-display" id="finalStars"></div>
+    <div class="score-breakdown">
+      <div class="score-row"><span class="lbl">Final Score</span><span class="val" id="finalScore">0</span></div>
+      <div class="score-row"><span class="lbl">High Score</span><span class="val" id="finalHs">0</span></div>
+      <div class="score-row"><span class="lbl">Rounds Completed</span><span class="val" id="finalRounds">0/10</span></div>
+    </div>
+    <div class="panel-btn-row">
+      <button class="btn btn-primary" id="btnPlayAgain">▶ PLAY AGAIN</button>
+      <button class="btn btn-secondary" id="btnMainMenu">🏠 MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ SUBMIT ROW ═══════════════════ -->
+<div id="submitRow" style="display:none;position:fixed;bottom:calc(clamp(80px,15vh,120px) + 70px);
+  left:50%;transform:translateX(-50%);z-index:25;pointer-events:none">
+  <button class="btn btn-primary btn-sm" id="btnSubmit" style="pointer-events:all">⚙ SUBMIT SENTENCE</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   AUDIT MANAGER
+═══════════════════════════════════════════════════════════════ */
+const AuditManager = (() => {
+  const REQUIRED_IDS = [
+    'bgCanvas','confettiCanvas','dragGhost','toast',
+    'startScreen','instructionsScreen','gameScreen',
+    'hsDisplay','hsBadge','btnPlay','btnHowTo',
+    'instrBack','instrNext',
+    'scoreDisplay','livesDisplay','roundBadge','diffBadge',
+    'comboBadge','timerCircle','timerDisplay',
+    'sentenceHint','sentenceTemplate','slotsArea','beltArea','beltCards',
+
+    'gameOverPanel','gameOverTitle','gameOverMsg','finalStars',
+    'finalScore','finalHs','finalRounds','btnPlayAgain','btnMainMenu',
+    'submitRow','btnSubmit'
+  ];
+  // Constants are block-scoped (const), so we pass them in at run-time
+  // rather than looking them up via window[], which only works for var.
+  function run(constants = {}) {
+    let errors = [];
+    for (const id of REQUIRED_IDS) {
+      if (!document.getElementById(id)) {
+        errors.push(`Missing DOM element: #${id}`);
+      }
+    }
+    const REQUIRED_CONSTANTS = { WORD_LIBRARY: 'object', SENTENCE_POOL: 'object' };
+    for (const [key, type] of Object.entries(REQUIRED_CONSTANTS)) {
+      if (typeof constants[key] !== type) {
+        errors.push(`Missing or wrong type for constant: ${key}`);
+      }
+    }
+    if (errors.length) {
+      errors.forEach(e => console.error('[AuditManager]', e));
+      return false;
+    }
+    console.log('[AuditManager] ✅ All checks passed.');
+    return true;
+  }
+  return { run };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════════════════════════ */
+const WORD_LIBRARY = {
+  NOUN:   { color: '#c0392b', light: '#ff6b6b33', icon: '🟥' },
+  VERB:   { color: '#e67e22', light: '#ff8c0033', icon: '🟧' },
+  ADJ:    { color: '#c9a800', light: '#ffd70033', icon: '🟨' },
+  ADV:    { color: '#27ae60', light: '#00cc6633', icon: '🟩' },
+  PRONOUN:{ color: '#2980b9', light: '#0000ff33', icon: '🟦' },
+  PREP:   { color: '#8e44ad', light: '#80008033', icon: '🟪' },
+  CONJ:   { color: '#d63384', light: '#ff69b433', icon: '🤝' },
+  INTERJ: { color: '#00a896', light: '#00ced133', icon: '❗' },
+  DET:    { color: '#4a6fa5', light: '#4a6fa533', icon: '🔷' }
+};
+
+// Each sentence: words array [{word, pos}], slots in order, distractors
+// Pool of 20 sentences — 10 are randomly selected each game
+const SENTENCE_POOL = [
+  // EASY R1-4
+  { id:1,  diff:'easy',   hint:'Determiner + Noun + Verb',
+    sentence:'The dog runs.',
+    words:[{w:'The',pos:'DET'},{w:'dog',pos:'NOUN'},{w:'runs',pos:'VERB'}],
+    distractors:[{w:'cat',pos:'NOUN'},{w:'slowly',pos:'ADV'}] },
+  { id:2,  diff:'easy',   hint:'Subject + Verb + Object',
+    sentence:'She loves music.',
+    words:[{w:'She',pos:'PRONOUN'},{w:'loves',pos:'VERB'},{w:'music',pos:'NOUN'}],
+    distractors:[{w:'He',pos:'PRONOUN'},{w:'books',pos:'NOUN'}] },
+  { id:3,  diff:'easy',   hint:'Adj + Noun + Verb',
+    sentence:'Big birds fly.',
+    words:[{w:'Big',pos:'ADJ'},{w:'birds',pos:'NOUN'},{w:'fly',pos:'VERB'}],
+    distractors:[{w:'Small',pos:'ADJ'},{w:'jump',pos:'VERB'}] },
+  { id:4,  diff:'easy',   hint:'Pronoun + Verb + Noun',
+    sentence:'He reads books.',
+    words:[{w:'He',pos:'PRONOUN'},{w:'reads',pos:'VERB'},{w:'books',pos:'NOUN'}],
+    distractors:[{w:'She',pos:'PRONOUN'},{w:'fast',pos:'ADV'}] },
+  // MEDIUM R5-7
+  { id:5,  diff:'medium', hint:'Adj + Noun + Verb + Adv',
+    sentence:'A quick fox jumps high.',
+    words:[{w:'A',pos:'DET'},{w:'quick',pos:'ADJ'},{w:'fox',pos:'NOUN'},{w:'jumps',pos:'VERB'},{w:'high',pos:'ADV'}],
+    distractors:[{w:'slow',pos:'ADJ'},{w:'runs',pos:'VERB'},{w:'low',pos:'ADV'}] },
+  { id:6,  diff:'medium', hint:'Pronoun + Adv + Verb + Noun',
+    sentence:'She quietly plays piano.',
+    words:[{w:'She',pos:'PRONOUN'},{w:'quietly',pos:'ADV'},{w:'plays',pos:'VERB'},{w:'piano',pos:'NOUN'}],
+    distractors:[{w:'He',pos:'PRONOUN'},{w:'guitar',pos:'NOUN'},{w:'loudly',pos:'ADV'}] },
+  { id:7,  diff:'medium', hint:'Noun + Verb + Adj + Noun',
+    sentence:'Dogs eat tasty bones.',
+    words:[{w:'Dogs',pos:'NOUN'},{w:'eat',pos:'VERB'},{w:'tasty',pos:'ADJ'},{w:'bones',pos:'NOUN'}],
+    distractors:[{w:'Cats',pos:'NOUN'},{w:'crunchy',pos:'ADJ'},{w:'drink',pos:'VERB'}] },
+  // HARD R8-10
+  { id:8,  diff:'hard',   hint:'Adj + Noun + Verb + Adv + Prep',
+    sentence:'A tall man walks slowly down the road.',
+    words:[{w:'A',pos:'DET'},{w:'tall',pos:'ADJ'},{w:'man',pos:'NOUN'},{w:'walks',pos:'VERB'},{w:'slowly',pos:'ADV'},{w:'down',pos:'PREP'},{w:'the',pos:'DET'},{w:'road',pos:'NOUN'}],
+    distractors:[{w:'runs',pos:'VERB'},{w:'up',pos:'PREP'},{w:'short',pos:'ADJ'},{w:'quickly',pos:'ADV'}] },
+  { id:9,  diff:'hard',   hint:'Compound with conjunction',
+    sentence:'Birds fly and fish swim.',
+    words:[{w:'Birds',pos:'NOUN'},{w:'fly',pos:'VERB'},{w:'and',pos:'CONJ'},{w:'fish',pos:'NOUN'},{w:'swim',pos:'VERB'}],
+    distractors:[{w:'Cats',pos:'NOUN'},{w:'hop',pos:'VERB'},{w:'but',pos:'CONJ'}] },
+  { id:10, diff:'hard',   hint:'Interjection + full sentence',
+    sentence:'Wow the smart girl reads well.',
+    words:[{w:'Wow',pos:'INTERJ'},{w:'the',pos:'DET'},{w:'smart',pos:'ADJ'},{w:'girl',pos:'NOUN'},{w:'reads',pos:'VERB'},{w:'well',pos:'ADV'}],
+    distractors:[{w:'Oh',pos:'INTERJ'},{w:'quickly',pos:'ADV'},{w:'clever',pos:'ADJ'},{w:'boy',pos:'NOUN'}] },
+  // ── Extra pool sentences (variety on replay) ──
+  { id:11, diff:'easy',   hint:'Article + Noun + Verb',
+    sentence:'A cat sleeps.',
+    words:[{w:'A',pos:'DET'},{w:'cat',pos:'NOUN'},{w:'sleeps',pos:'VERB'}],
+    distractors:[{w:'dog',pos:'NOUN'},{w:'runs',pos:'VERB'}] },
+  { id:12, diff:'easy',   hint:'Pronoun + Verb + Adj + Noun',
+    sentence:'They have a red car.',
+    words:[{w:'They',pos:'PRONOUN'},{w:'have',pos:'VERB'},{w:'a',pos:'DET'},{w:'red',pos:'ADJ'},{w:'car',pos:'NOUN'}],
+    distractors:[{w:'blue',pos:'ADJ'},{w:'bus',pos:'NOUN'}] },
+  { id:13, diff:'easy',   hint:'Noun + Verb + Adv',
+    sentence:'Fish swim gracefully.',
+    words:[{w:'Fish',pos:'NOUN'},{w:'swim',pos:'VERB'},{w:'gracefully',pos:'ADV'}],
+    distractors:[{w:'Birds',pos:'NOUN'},{w:'slowly',pos:'ADV'}] },
+  { id:14, diff:'easy',   hint:'Pronoun + Verb + Noun',
+    sentence:'We love pizza.',
+    words:[{w:'We',pos:'PRONOUN'},{w:'love',pos:'VERB'},{w:'pizza',pos:'NOUN'}],
+    distractors:[{w:'They',pos:'PRONOUN'},{w:'cake',pos:'NOUN'}] },
+  { id:15, diff:'medium', hint:'Noun + Adv + Verb + Adj + Noun',
+    sentence:'She always wears bright colours.',
+    words:[{w:'She',pos:'PRONOUN'},{w:'always',pos:'ADV'},{w:'wears',pos:'VERB'},{w:'bright',pos:'ADJ'},{w:'colours',pos:'NOUN'}],
+    distractors:[{w:'He',pos:'PRONOUN'},{w:'dull',pos:'ADJ'},{w:'carries',pos:'VERB'}] },
+  { id:16, diff:'medium', hint:'Adj + Noun + Verb + Prep + Noun',
+    sentence:'Happy children play in parks.',
+    words:[{w:'Happy',pos:'ADJ'},{w:'children',pos:'NOUN'},{w:'play',pos:'VERB'},{w:'in',pos:'PREP'},{w:'parks',pos:'NOUN'}],
+    distractors:[{w:'Sad',pos:'ADJ'},{w:'on',pos:'PREP'},{w:'run',pos:'VERB'}] },
+  { id:17, diff:'medium', hint:'Pronoun + Verb + Adj + Noun',
+    sentence:'He bought a fast car.',
+    words:[{w:'He',pos:'PRONOUN'},{w:'bought',pos:'VERB'},{w:'a',pos:'DET'},{w:'fast',pos:'ADJ'},{w:'car',pos:'NOUN'}],
+    distractors:[{w:'She',pos:'PRONOUN'},{w:'slow',pos:'ADJ'},{w:'sold',pos:'VERB'}] },
+  { id:18, diff:'hard',   hint:'Compound — Noun + Verb + Conj + Pronoun + Verb',
+    sentence:'Rain fell and we ran inside.',
+    words:[{w:'Rain',pos:'NOUN'},{w:'fell',pos:'VERB'},{w:'and',pos:'CONJ'},{w:'we',pos:'PRONOUN'},{w:'ran',pos:'VERB'},{w:'inside',pos:'ADV'}],
+    distractors:[{w:'Snow',pos:'NOUN'},{w:'but',pos:'CONJ'},{w:'they',pos:'PRONOUN'},{w:'outside',pos:'ADV'}] },
+  { id:19, diff:'hard',   hint:'Interjection + Pronoun + Verb + Adv',
+    sentence:'Oh she sings beautifully every day.',
+    words:[{w:'Oh',pos:'INTERJ'},{w:'she',pos:'PRONOUN'},{w:'sings',pos:'VERB'},{w:'beautifully',pos:'ADV'},{w:'every',pos:'ADJ'},{w:'day',pos:'NOUN'}],
+    distractors:[{w:'Wow',pos:'INTERJ'},{w:'dances',pos:'VERB'},{w:'badly',pos:'ADV'},{w:'night',pos:'NOUN'}] },
+  { id:20, diff:'hard',   hint:'Full sentence with Prep phrase',
+    sentence:'The old man sat quietly under a tree.',
+    words:[{w:'The',pos:'DET'},{w:'old',pos:'ADJ'},{w:'man',pos:'NOUN'},{w:'sat',pos:'VERB'},{w:'quietly',pos:'ADV'},{w:'under',pos:'PREP'},{w:'a',pos:'DET'},{w:'tree',pos:'NOUN'}],
+    distractors:[{w:'young',pos:'ADJ'},{w:'stood',pos:'VERB'},{w:'loudly',pos:'ADV'},{w:'above',pos:'PREP'}] }
+];
+
+// Pick 10 sentences each game: 4 easy, 3 medium, 3 hard — shuffled within tier
+function buildSentenceData() {
+  const easy   = shuffleArray(SENTENCE_POOL.filter(s => s.diff === 'easy')).slice(0,4);
+  const medium = shuffleArray(SENTENCE_POOL.filter(s => s.diff === 'medium')).slice(0,3);
+  const hard   = shuffleArray(SENTENCE_POOL.filter(s => s.diff === 'hard')).slice(0,3);
+  return [...easy, ...medium, ...hard];
+}
+// SENTENCE_DATA is populated fresh each game via startGame() → buildSentenceData()
+let SENTENCE_DATA = [];
+
+/* ═══════════════════════════════════════════════════════════════
+   AUDIO ENGINE
+═══════════════════════════════════════════════════════════════ */
+const Audio = (() => {
+  let ctx = null, bgGain = null, bgOsc = null, bgOsc2 = null, bgOsc3 = null;
+  let muted = false;
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
+
+  function playTone(freq, type, dur, vol, attack, decay, detune=0) {
+    if (!ctx || muted) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    o.type = type; o.frequency.value = freq;
+    if (detune) o.detune.value = detune;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.001, t + attack + decay);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + attack + decay + 0.05);
+  }
+
+  function pop() {
+    if (!ctx) return;
+    playTone(300, 'sine', 0.1, 0.3, 0.01, 0.08);
+    playTone(450, 'sine', 0.1, 0.2, 0.005, 0.06, 10);
+  }
+
+  function ding() {
+    if (!ctx) return;
+    playTone(880, 'sine', 0.3, 0.4, 0.01, 0.25);
+    playTone(1100,'sine', 0.3, 0.3, 0.02, 0.2);
+    playTone(1320,'sine', 0.3, 0.2, 0.04, 0.18);
+  }
+
+  function buzz() {
+    if (!ctx) return;
+    playTone(120, 'sawtooth', 0.25, 0.3, 0.01, 0.2);
+    playTone(90,  'square',   0.25, 0.2, 0.005, 0.22);
+  }
+
+  function whistle() {
+    if (!ctx) return;
+    [660,880,1100,1320].forEach((f, i) => {
+      setTimeout(() => playTone(f, 'sine', 0.15, 0.4, 0.01, 0.2), i * 80);
+    });
+    setTimeout(() => playTone(1760, 'sine', 0.5, 0.5, 0.02, 0.4), 360);
+  }
+
+  function startBGM() {
+    if (!ctx || bgOsc) return;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 400;
+    bgGain = ctx.createGain(); bgGain.gain.value = muted ? 0 : 0.06;
+
+    bgOsc  = ctx.createOscillator(); bgOsc.type  = 'square'; bgOsc.frequency.value  = 55;
+    bgOsc2 = ctx.createOscillator(); bgOsc2.type = 'sawtooth'; bgOsc2.frequency.value = 82.4;
+    bgOsc3 = ctx.createOscillator(); bgOsc3.type = 'sine';   bgOsc3.frequency.value  = 110;
+
+    [bgOsc, bgOsc2, bgOsc3].forEach(o => { o.connect(lp); });
+    lp.connect(bgGain); bgGain.connect(ctx.destination);
+    [bgOsc, bgOsc2, bgOsc3].forEach(o => o.start());
+  }
+
+  function stopBGM() {
+    if (!bgOsc) return;
+    try { [bgOsc, bgOsc2, bgOsc3].forEach(o => o.stop()); } catch(e) {}
+    bgOsc = bgOsc2 = bgOsc3 = null;
+  }
+
+  return { init, resume, pop, ding, buzz, whistle, startBGM, stopBGM };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   BACKGROUND CANVAS (steam particles)
+═══════════════════════════════════════════════════════════════ */
+const BgCanvas = (() => {
+  let canvas, ctx2d, W, H, particles = [], raf = null;
+  function init() {
+    canvas = document.getElementById('bgCanvas');
+    ctx2d = canvas.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+    spawn();
+    loop();
+  }
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  function spawn() {
+    for (let i = 0; i < 18; i++) {
+      particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 2 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: -0.2 - Math.random() * 0.5,
+        alpha: 0.04 + Math.random() * 0.08,
+        life: Math.random()
+      });
+    }
+  }
+  function loop() {
+    ctx2d.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life += 0.003;
+      if (p.life > 1) {
+        p.life = 0; p.x = Math.random() * W; p.y = H + 10;
+        p.r = 2 + Math.random() * 4;
+      }
+      ctx2d.beginPath();
+      ctx2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx2d.fillStyle = `rgba(99,140,255,${p.alpha * (1 - p.life)})`;
+      ctx2d.fill();
+    });
+    raf = requestAnimationFrame(loop);
+  }
+  return { init };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   CONFETTI CANVAS
+═══════════════════════════════════════════════════════════════ */
+const Confetti = (() => {
+  let canvas, ctx2d, W, H, pieces = [], raf = null, active = false;
+  const COLORS = ['#f5a623','#e94560','#00cc66','#00b4d8','#7b2fff','#ff69b4','#fff'];
+
+  function init() {
+    canvas = document.getElementById('confettiCanvas');
+    ctx2d = canvas.getContext('2d');
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+  }
+
+  function burst(x, y, count=60) {
+    if (!canvas) return;
+    canvas.style.display = 'block';
+    active = true;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 3 + Math.random() * 6;
+      pieces.push({
+        x: x || W/2, y: y || H/3,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4,
+        size: 5 + Math.random() * 8,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        rot: Math.random() * 360,
+        rotV: (Math.random() - 0.5) * 8,
+        life: 1
+      });
+    }
+    if (!raf) animLoop();
+  }
+
+  function animLoop() {
+    ctx2d.clearRect(0, 0, W, H);
+    pieces = pieces.filter(p => p.life > 0);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.18;
+      p.rot += p.rotV; p.life -= 0.018;
+      ctx2d.save();
+      ctx2d.translate(p.x, p.y);
+      ctx2d.rotate(p.rot * Math.PI / 180);
+      ctx2d.globalAlpha = Math.max(0, p.life);
+      ctx2d.fillStyle = p.color;
+      ctx2d.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
+      ctx2d.restore();
+    });
+    ctx2d.globalAlpha = 1;
+    if (pieces.length > 0) {
+      raf = requestAnimationFrame(animLoop);
+    } else {
+      raf = null;
+      canvas.style.display = 'none';
+      active = false;
+    }
+  }
+
+  return { init, burst };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREEN MANAGER
+═══════════════════════════════════════════════════════════════ */
+const ScreenMgr = (() => {
+  const screens = {};
+  function reg(id) { screens[id] = document.getElementById(id); }
+  function show(id) {
+    Object.values(screens).forEach(s => s.classList.add('hidden'));
+    if (screens[id]) screens[id].classList.remove('hidden');
+  }
+  return { reg, show };
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════════════════════════════ */
+const State = {
+  round: 0,
+  score: 0,
+  lives: 3,
+  combo: 0,
+  roundScore: 0,
+  timerVal: 25,
+  timerMax: 25,
+  timerInterval: null,
+  roundStartTime: 0,
+  currentSentence: null,
+  slotsFilled: [],   // word placed in each slot index, or null
+  beltCards: [],     // { el, word, pos, x, used }
+  dragState: null,   // { cardIdx, touch? }
+  selectedCardIdx: null,
+  gameRunning: false
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   TIMER
+═══════════════════════════════════════════════════════════════ */
+function startTimer(seconds) {
+  clearInterval(State.timerInterval);
+  State.timerVal = seconds; State.timerMax = seconds;
+  updateTimerUI();
+  State.timerInterval = setInterval(() => {
+    State.timerVal--;
+    updateTimerUI();
+    if (State.timerVal <= 0) {
+      clearInterval(State.timerInterval);
+      onTimeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const el = document.getElementById('timerDisplay');
+  const circle = document.getElementById('timerCircle');
+  el.textContent = State.timerVal;
+  const circ = 2 * Math.PI * 15.5;
+  const frac = State.timerVal / State.timerMax;
+  circle.style.strokeDashoffset = circ * (1 - frac);
+  if (State.timerVal <= 5) {
+    circle.style.stroke = '#ff3366';
+    el.style.color = '#ff3366';
+  } else if (State.timerVal <= 10) {
+    circle.style.stroke = '#f5a623';
+    el.style.color = '#f5a623';
+  } else {
+    circle.style.stroke = 'var(--belt-orange)';
+    el.style.color = 'var(--belt-orange)';
+  }
+}
+
+function stopTimer() { clearInterval(State.timerInterval); }
+
+function onTimeUp() {
+  if (!State.gameRunning) return;
+  showToast('⏰ Time\'s up!');
+  Audio.buzz();
+  State.currentSentence = null; // prevent stale card drops
+  loseLife();
+  if (State.gameRunning) {
+    setTimeout(() => nextRound(false), 900);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LIFE SYSTEM
+═══════════════════════════════════════════════════════════════ */
+function loseLife() {
+  State.lives = Math.max(0, State.lives - 1);
+  State.combo = 0;
+  updateLivesUI();
+  updateComboUI();
+  if (State.lives <= 0) {
+    // Signal game should end; callers check State.gameRunning to act
+    State.gameRunning = false;
+    stopTimer();
+  }
+}
+
+function updateLivesUI() {
+  const icons = document.querySelectorAll('.life-icon');
+  icons.forEach((ic, i) => {
+    ic.classList.toggle('lost', i >= State.lives);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCORE
+═══════════════════════════════════════════════════════════════ */
+function addScore(pts, label, x, y) {
+  State.score += pts;
+  State.roundScore += pts;
+  document.getElementById('scoreDisplay').textContent = State.score;
+  if (x !== undefined) spawnScorePop(pts, label, x, y);
+}
+
+function spawnScorePop(pts, label, x, y) {
+  const el = document.createElement('div');
+  el.className = 'score-pop';
+  el.textContent = `+${pts} ${label}`;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function updateComboUI() {
+  const badge = document.getElementById('comboBadge');
+  if (State.combo >= 2) {
+    badge.textContent = `🔥 COMBO ×${State.combo}`;
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ROUND MANAGER
+═══════════════════════════════════════════════════════════════ */
+function getDifficulty(round) {
+  if (round <= 4) return { name:'easy',  timer:25 };
+  if (round <= 7) return { name:'medium', timer:22 };
+  return { name:'hard', timer:18 };
+}
+
+function startRound(roundIdx) {
+  if (!State.gameRunning) return;
+  State.round = roundIdx;
+  State.roundScore = 0;
+  State.roundStartTime = Date.now();
+  State.slotsFilled = [];
+  State.selectedCardIdx = null;
+
+  const sentData = SENTENCE_DATA[roundIdx - 1];
+  State.currentSentence = sentData;
+
+  const diff = getDifficulty(roundIdx);
+
+  // Update HUD
+  document.getElementById('roundBadge').textContent = `Round ${roundIdx}/10`;
+  const db = document.getElementById('diffBadge');
+  db.textContent = diff.name.toUpperCase();
+  db.className = 'diff-badge diff-' + diff.name;
+
+  // Sentence hint — include word count so player knows how many cards to find
+  const wordCount = sentData.words.length;
+  document.getElementById('sentenceHint').innerHTML =
+    `Arrange <strong style="color:var(--belt-gold)">${wordCount} words</strong> to form a correct sentence — <strong id="sentenceTemplate" style="color:var(--belt-teal)">${sentData.hint}</strong>`;
+
+  // Build slots
+  buildSlots(sentData.words);
+
+  // Build belt cards (sentence words + distractors, shuffled)
+  const allCards = [
+    ...sentData.words.map(w => ({...w})),
+    ...(sentData.distractors || []).map(w => ({...w}))
+  ];
+  shuffleArray(allCards);
+  buildBeltCards(allCards);
+
+  // Start timer
+  startTimer(diff.timer);
+
+  // Show submit button after a short delay (it's a fallback; auto-submit fires first)
+  const sr = document.getElementById('submitRow');
+  sr.style.display = 'none';
+  sr.style.opacity = '1';
+  setTimeout(() => { if (State.gameRunning && State.round === roundIdx) sr.style.display = 'block'; }, 4000);
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SLOTS
+═══════════════════════════════════════════════════════════════ */
+function buildSlots(words) {
+  const area = document.getElementById('slotsArea');
+  area.innerHTML = '';
+  State.slotsFilled = new Array(words.length).fill(null);
+
+  words.forEach((w, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'word-slot';
+    slot.dataset.idx = i;
+    slot.dataset.required = w.pos;
+    slot.setAttribute('tabindex', '0');
+
+    const lib = WORD_LIBRARY[w.pos] || {};
+    slot.style.borderColor = lib.color ? lib.color + '55' : 'rgba(99,180,255,0.3)';
+
+    slot.innerHTML = `
+      <span class="slot-type-label">${lib.icon || ''} ${w.pos}</span>
+      <span class="slot-content" id="slotContent_${i}"></span>
+    `;
+
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => { e.preventDefault(); onDropToSlot(i, slot); });
+    slot.addEventListener('click', () => onSlotClick(i, slot));
+    slot.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSlotClick(i, slot); }
+    });
+
+    // Touch
+    slot.addEventListener('touchend', e => { e.preventDefault(); onSlotClick(i, slot); }, { passive: false });
+
+    area.appendChild(slot);
+  });
+}
+
+function onDropToSlot(slotIdx, slotEl) {
+  slotEl.classList.remove('drag-over');
+  if (!State.dragState) return;
+  placeWordInSlot(slotIdx, slotEl, State.dragState.cardIdx);
+  State.dragState = null;
+  hideDragGhost();
+}
+
+function onSlotClick(slotIdx, slotEl) {
+  // If slot is filled, return the word to belt
+  if (State.slotsFilled[slotIdx] !== null) {
+    returnWordFromSlot(slotIdx, slotEl);
+    return;
+  }
+  // If a card is selected on belt, place it
+  if (State.selectedCardIdx !== null) {
+    placeWordInSlot(slotIdx, slotEl, State.selectedCardIdx);
+    State.selectedCardIdx = null;
+    clearBeltSelection();
+    return;
+  }
+}
+
+function placeWordInSlot(slotIdx, slotEl, cardIdx) {
+  if (!State.gameRunning) return;
+  const card = State.beltCards[cardIdx];
+  if (!card || card.used) return;
+  if (!State.currentSentence) return;
+  const required = State.currentSentence.words[slotIdx];
+  if (!required) return;   // guard stale slotIdx from previous round
+  const expectedWord = required.w.toLowerCase();
+  const expectedPos  = required.pos;
+
+  // Match by position AND word
+  const wordMatch = card.w.toLowerCase() === expectedWord;
+  const posMatch  = card.pos === expectedPos;
+
+  // Grace mechanic: first wrong drop on a slot = warning only, second = lose life
+  if (!slotEl._warnedOnce) slotEl._warnedOnce = 0;
+
+  if (wordMatch && posMatch) {
+    // Correct!
+    State.slotsFilled[slotIdx] = cardIdx;
+    card.used = true;
+    card.el.classList.add('used');
+    deselectCard(cardIdx);
+
+    // Update slot UI
+    const lib = WORD_LIBRARY[card.pos] || {};
+    slotEl.classList.add('filled', 'valid');
+    slotEl.style.borderColor = (lib.color || '#00cc66') + 'aa';
+    slotEl.style.background  = lib.light || 'rgba(0,204,102,0.2)';
+    slotEl.querySelector('.slot-content').textContent = card.w;
+    slotEl.querySelector('.slot-type-label').textContent = `${lib.icon || ''} ${card.pos}`;
+
+    Audio.ding();
+    const rect = slotEl.getBoundingClientRect();
+    addScore(15, 'PLACE', rect.left + rect.width / 2, rect.top);
+    State.combo++;
+    updateComboUI();
+
+    setTimeout(() => slotEl.classList.remove('valid'), 600);
+    checkAllFilled();
+  } else {
+    // Wrong
+    slotEl.classList.add('invalid');
+    slotEl._warnedOnce = (slotEl._warnedOnce || 0) + 1;
+    if (slotEl._warnedOnce <= 1) {
+      // First wrong drop: warning flash only — no life lost
+      Audio.pop();
+      showToast('⚠ Wrong type! Check the colour label.');
+    } else {
+      // Second wrong drop on same slot: lose a life
+      Audio.buzz();
+      loseLife();
+    }
+    setTimeout(() => slotEl.classList.remove('invalid'), 600);
+  }
+}
+
+function returnWordFromSlot(slotIdx, slotEl) {
+  const cardIdx = State.slotsFilled[slotIdx];
+  if (cardIdx === null) return;
+  const card = State.beltCards[cardIdx];
+  card.used = false;
+  card.el.classList.remove('used');
+  State.slotsFilled[slotIdx] = null;
+  slotEl.classList.remove('filled', 'valid');
+  slotEl.querySelector('.slot-content').textContent = '';
+  const lib = WORD_LIBRARY[State.currentSentence.words[slotIdx].pos] || {};
+  slotEl.style.borderColor = (lib.color || '') + '55';
+  slotEl.style.background = '';
+  slotEl.querySelector('.slot-type-label').textContent =
+    `${lib.icon || ''} ${State.currentSentence.words[slotIdx].pos}`;
+  Audio.pop();
+  State.combo = 0;
+  updateComboUI();
+}
+
+function checkAllFilled() {
+  if (State.slotsFilled.every(s => s !== null)) {
+    // Auto-submit if all filled
+    setTimeout(submitSentence, 300);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BELT CARDS
+═══════════════════════════════════════════════════════════════ */
+let beltAnimFrame = null;
+const beltCardPositions = [];
+
+function buildBeltCards(words) {
+  if (beltAnimFrame) cancelAnimationFrame(beltAnimFrame);
+  const container = document.getElementById('beltCards');
+  container.innerHTML = '';
+  State.beltCards = [];
+  beltCardPositions.length = 0;
+
+  const beltH = document.getElementById('beltArea').clientHeight;
+  const cardGap = 120;
+
+  words.forEach((w, i) => {
+    const lib = WORD_LIBRARY[w.pos] || {};
+    const el = document.createElement('div');
+    el.className = 'word-card';
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="card-pos-label">${lib.icon||''} ${w.pos}</span>
+      <span>${w.w}</span>
+    `;
+    el.style.background = lib.light || 'rgba(30,42,69,0.9)';
+    el.style.borderColor = (lib.color || '#5599ff') + '99';
+    el.style.top = Math.round((beltH - 52) / 2) + 'px';
+    el.style.left = (100 + i * cardGap) + 'px';
+
+    const cardObj = { el, w: w.w, pos: w.pos, x: 100 + i * cardGap, used: false, idx: i };
+    State.beltCards.push(cardObj);
+
+    // Keyboard number
+    el.dataset.num = i + 1;
+
+    // Drag events
+    el.addEventListener('dragstart', e => onCardDragStart(e, i));
+    el.addEventListener('dragend',   e => onCardDragEnd(e, i));
+    el.addEventListener('click',     () => onCardClick(i));
+    el.addEventListener('touchstart', e => onCardTouchStart(e, i), { passive: false });
+    el.addEventListener('touchmove',  e => onCardTouchMove(e, i), { passive: false });
+    el.addEventListener('touchend',   e => onCardTouchEnd(e, i), { passive: false });
+
+    container.appendChild(el);
+  });
+
+  animateBelt();
+}
+
+function animateBelt() {
+  if (beltAnimFrame) cancelAnimationFrame(beltAnimFrame);
+  const container = document.getElementById('beltCards');
+  if (!container) return;
+  const beltW = document.getElementById('beltArea').clientWidth;
+  const diff = getDifficulty(State.round);
+  const SPEED = diff.name === 'hard' ? 1.1 : diff.name === 'medium' ? 0.75 : 0.45;
+
+  function frame() {
+    if (!State.gameRunning) return;
+    State.beltCards.forEach(card => {
+      if (card.used) return;
+      if (State.dragState && State.dragState.cardIdx === card.idx) return;
+      card.x -= SPEED;
+      if (card.x < -160) card.x = beltW + 20;
+      card.el.style.left = Math.round(card.x) + 'px';
+    });
+    beltAnimFrame = requestAnimationFrame(frame);
+  }
+  beltAnimFrame = requestAnimationFrame(frame);
+}
+
+function stopBeltAnim() {
+  if (beltAnimFrame) cancelAnimationFrame(beltAnimFrame);
+  beltAnimFrame = null;
+}
+
+/* CARD INTERACTIONS */
+function onCardDragStart(e, idx) {
+  const card = State.beltCards[idx];
+  if (!card || card.used) { e.preventDefault(); return; }
+  State.dragState = { cardIdx: idx };
+  card.el.classList.add('dragging');
+  Audio.pop();
+  const ghost = document.getElementById('dragGhost');
+  ghost.innerHTML = card.el.innerHTML;
+  ghost.style.background = card.el.style.background;
+  ghost.style.borderColor = card.el.style.borderColor;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setDragImage(ghost, 40, 20);
+}
+
+function onCardDragEnd(e, idx) {
+  const card = State.beltCards[idx];
+  if (card) card.el.classList.remove('dragging');
+  State.dragState = null;
+  hideDragGhost();
+}
+
+function onCardClick(idx) {
+  const card = State.beltCards[idx];
+  if (!card || card.used) return;
+  Audio.pop();
+
+  if (State.selectedCardIdx === idx) {
+    deselectCard(idx);
+    State.selectedCardIdx = null;
+  } else {
+    if (State.selectedCardIdx !== null) deselectCard(State.selectedCardIdx);
+    State.selectedCardIdx = idx;
+    card.el.style.outline = '2px solid var(--belt-teal)';
+    card.el.style.outlineOffset = '2px';
+  }
+}
+
+function deselectCard(idx) {
+  if (idx === null || idx === undefined) return;
+  const card = State.beltCards[idx];
+  if (card) { card.el.style.outline = ''; card.el.style.outlineOffset = ''; }
+}
+
+function clearBeltSelection() {
+  if (State.selectedCardIdx !== null) {
+    deselectCard(State.selectedCardIdx);
+    State.selectedCardIdx = null;
+  }
+}
+
+/* TOUCH DRAG */
+let touchGhostEl = null;
+function onCardTouchStart(e, idx) {
+  const card = State.beltCards[idx];
+  if (!card || card.used) return;
+  e.preventDefault();
+  State.dragState = { cardIdx: idx, touch: true };
+  card.el.classList.add('dragging');
+  Audio.pop();
+
+  touchGhostEl = document.createElement('div');
+  touchGhostEl.className = 'word-card';
+  touchGhostEl.style.cssText = `
+    position:fixed;pointer-events:none;z-index:9999;opacity:0.85;
+    transform:scale(1.08);background:${card.el.style.background};
+    border-color:${card.el.style.borderColor};
+  `;
+  touchGhostEl.innerHTML = card.el.innerHTML;
+  document.body.appendChild(touchGhostEl);
+  const t = e.touches[0];
+  touchGhostEl.style.left = (t.clientX - 40) + 'px';
+  touchGhostEl.style.top  = (t.clientY - 25) + 'px';
+}
+
+function onCardTouchMove(e, idx) {
+  e.preventDefault();
+  if (!touchGhostEl) return;
+  const t = e.touches[0];
+  touchGhostEl.style.left = (t.clientX - 40) + 'px';
+  touchGhostEl.style.top  = (t.clientY - 25) + 'px';
+}
+
+function onCardTouchEnd(e, idx) {
+  e.preventDefault();
+  if (touchGhostEl) { touchGhostEl.remove(); touchGhostEl = null; }
+  const card = State.beltCards[idx];
+  if (card) card.el.classList.remove('dragging');
+
+  const t = e.changedTouches[0];
+  const target = document.elementFromPoint(t.clientX, t.clientY);
+  const slot = target ? target.closest('.word-slot') : null;
+
+  if (slot) {
+    const slotIdx = parseInt(slot.dataset.idx);
+    placeWordInSlot(slotIdx, slot, idx);
+  }
+  State.dragState = null;
+}
+
+function hideDragGhost() {
+  const ghost = document.getElementById('dragGhost');
+  ghost.style.display = 'none';
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SUBMIT
+═══════════════════════════════════════════════════════════════ */
+function submitSentence() {
+  if (!State.gameRunning) return;
+  const allFilled = State.slotsFilled.every(s => s !== null);
+  if (!allFilled) {
+    showToast('⚠ Fill all slots first!');
+    return;
+  }
+
+  stopTimer();
+  stopBeltAnim();
+
+  const timeUsed = (Date.now() - State.roundStartTime) / 1000;
+  const timeBonus = Math.max(0, Math.round((State.timerMax - timeUsed) * 0.5));
+
+  // All slots are filled via validated on-drop placement — always correct here
+  Audio.whistle();
+  Confetti.burst(window.innerWidth / 2, window.innerHeight * 0.4);
+  if (timeBonus > 0) addScore(timeBonus, 'SPEED');
+  if (State.combo >= 3) addScore(15, 'COMBO');
+  addScore(50, 'PERFECT!');
+  State.combo++;
+  State.currentSentence = null; // nullify so stale card drops are ignored
+  setTimeout(() => nextRound(true), 600);
+}
+
+function nextRound(advance) {
+  if (State.lives <= 0) { endGame(false); return; }
+  if (!State.gameRunning) return;
+  const next = advance ? State.round + 1 : State.round;
+  if (next > 10) {
+    endGame(true);
+  } else {
+    startRound(next);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   END GAME
+═══════════════════════════════════════════════════════════════ */
+function endGame(completed=false) {
+  State.gameRunning = false;
+  stopTimer();
+  stopBeltAnim();
+  document.getElementById('submitRow').style.display = 'none';
+
+  const hs = getHighScore();
+  const newHs = State.score > hs;
+  if (newHs) saveHighScore(State.score);
+
+  const finalHs = newHs ? State.score : hs;
+
+  document.getElementById('gameOverTitle').textContent =
+    completed ? '🏭 Factory Complete!' : '💔 Line Shutdown';
+  document.getElementById('gameOverMsg').textContent =
+    completed
+      ? `Outstanding work! You shipped all 10 sentences!${newHs ? ' 🏆 New High Score!' : ''}`
+      : `Production halted — no lives remaining. Better luck next shift!`;
+
+  // Stars based on total score: 3★ ≥1200, 2★ ≥700, 1★ any completion, 0★ failed (lives lost)
+  const starsTotal = completed ? (State.score >= 1200 ? 3 : State.score >= 700 ? 2 : 1) : 0;
+  document.getElementById('finalStars').textContent =
+    '⭐'.repeat(starsTotal) + '☆'.repeat(3 - starsTotal);
+
+  document.getElementById('finalScore').textContent  = State.score;
+  document.getElementById('finalHs').textContent     = finalHs;
+  document.getElementById('finalRounds').textContent = `${State.round}/10`;
+
+  if (completed) { Audio.whistle(); Confetti.burst(window.innerWidth/2, window.innerHeight/3, 120); }
+  else           { Audio.buzz(); }
+
+  document.getElementById('gameOverPanel').classList.add('show');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HIGH SCORE
+═══════════════════════════════════════════════════════════════ */
+function getHighScore() {
+  return parseInt(localStorage.getItem('sf_hs') || '0', 10);
+}
+function saveHighScore(s) {
+  localStorage.setItem('sf_hs', s);
+}
+function updateHsDisplay() {
+  document.getElementById('hsDisplay').textContent = getHighScore();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════════ */
+let toastTimer = null;
+function showToast(msg, dur=2000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (!State.gameRunning) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= State.beltCards.length) {
+    onCardClick(n - 1);
+    return;
+  }
+  if (e.key === 'Enter' && State.selectedCardIdx !== null) {
+    // Place into first empty slot
+    const emptySlot = document.querySelector('.word-slot:not(.filled)');
+    if (emptySlot) {
+      const slotIdx = parseInt(emptySlot.dataset.idx);
+      placeWordInSlot(slotIdx, emptySlot, State.selectedCardIdx);
+      clearBeltSelection();
+    }
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const slots = document.querySelectorAll('.word-slot');
+    const focused = document.activeElement;
+    const arr = Array.from(slots);
+    const ci = arr.indexOf(focused);
+    const next = arr[(ci + 1) % arr.length];
+    if (next) next.focus();
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   START BELT DEMO
+═══════════════════════════════════════════════════════════════ */
+function buildStartBelt() {
+  const words = [
+    {w:'cat',pos:'NOUN'},{w:'runs',pos:'VERB'},{w:'big',pos:'ADJ'},
+    {w:'she',pos:'PRONOUN'},{w:'and',pos:'CONJ'},{w:'slowly',pos:'ADV'},
+    {w:'over',pos:'PREP'},{w:'wow',pos:'INTERJ'},{w:'dog',pos:'NOUN'},
+    {w:'jumps',pos:'VERB'},{w:'tiny',pos:'ADJ'},{w:'he',pos:'PRONOUN'}
+  ];
+  const inner = document.getElementById('startBeltInner');
+  // Duplicate for seamless scroll
+  const allW = [...words, ...words];
+  allW.forEach(w => {
+    const lib = WORD_LIBRARY[w.pos] || {};
+    const card = document.createElement('div');
+    card.className = 'mini-card';
+    card.style.background = lib.light || 'rgba(30,42,69,0.9)';
+    card.style.borderColor = (lib.color || '#5599ff') + '99';
+    card.textContent = w.w;
+    inner.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INSTRUCTIONS NAV
+═══════════════════════════════════════════════════════════════ */
+let instrPage = 0;
+const INSTR_PAGES = 4;
+
+function showInstrPage(n) {
+  instrPage = Math.max(0, Math.min(INSTR_PAGES - 1, n));
+  for (let i = 0; i < INSTR_PAGES; i++) {
+    const pg = document.getElementById('instrP' + i);
+    if (pg) pg.classList.toggle('active', i === instrPage);
+  }
+  document.querySelectorAll('.instr-dots .dot').forEach((d, i) => {
+    d.classList.toggle('active', i === instrPage);
+  });
+  const back = document.getElementById('instrBack');
+  const next = document.getElementById('instrNext');
+  back.textContent = instrPage === 0 ? '✕ CLOSE' : '← BACK';
+  next.textContent = instrPage === INSTR_PAGES - 1 ? '🏠 MAIN MENU' : 'NEXT →';
+}
+
+document.getElementById('instrBack').addEventListener('click', () => {
+  if (instrPage === 0) { ScreenMgr.show('startScreen'); }
+  else showInstrPage(instrPage - 1);
+});
+document.getElementById('instrNext').addEventListener('click', () => {
+  if (instrPage === INSTR_PAGES - 1) { ScreenMgr.show('startScreen'); }
+  else showInstrPage(instrPage + 1);
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   BUTTON WIRING
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('btnPlay').addEventListener('click', () => {
+  Audio.init(); Audio.resume(); Audio.startBGM();
+  startGame();
+});
+
+document.getElementById('btnHowTo').addEventListener('click', () => {
+  instrPage = 0;
+  showInstrPage(0);
+  ScreenMgr.show('instructionsScreen');
+});
+
+document.getElementById('btnSubmit').addEventListener('click', () => {
+  Audio.resume();
+  submitSentence();
+});
+
+document.getElementById('btnPlayAgain').addEventListener('click', () => {
+  document.getElementById('gameOverPanel').classList.remove('show');
+  Audio.init(); Audio.resume(); Audio.startBGM();
+  startGame();
+});
+
+document.getElementById('btnMainMenu').addEventListener('click', () => {
+  document.getElementById('gameOverPanel').classList.remove('show');
+  State.gameRunning = false;
+  stopTimer(); stopBeltAnim(); Audio.stopBGM();
+  updateHsDisplay();
+  ScreenMgr.show('startScreen');
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   START GAME
+═══════════════════════════════════════════════════════════════ */
+function startGame() {
+  SENTENCE_DATA = buildSentenceData(); // fresh random selection each game
+  State.round = 0; State.score = 0; State.lives = 3;
+  State.combo = 0; State.roundScore = 0; State.gameRunning = true;
+  document.getElementById('scoreDisplay').textContent = '0';
+  updateLivesUI(); updateComboUI();
+  ScreenMgr.show('gameScreen');
+  setTimeout(() => startRound(1), 100);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  // Register screens
+  ScreenMgr.reg('startScreen');
+  ScreenMgr.reg('instructionsScreen');
+  ScreenMgr.reg('gameScreen');
+
+  // Run audit
+  const ok = AuditManager.run({ WORD_LIBRARY, SENTENCE_POOL });
+  if (!ok) {
+    document.body.innerHTML = '<div style="color:red;padding:20px;font-family:monospace">⚠ Audit failed — check console.</div>';
+    return;
+  }
+
+  // Init subsystems
+  BgCanvas.init();
+  Confetti.init();
+  buildStartBelt();
+  updateHsDisplay();
+
+  // Show start screen
+  ScreenMgr.show('startScreen');
+
+  // Resume audio context on user gesture
+  document.addEventListener('pointerdown', () => { Audio.init(); Audio.resume(); }, { once: true });
+});
+
+/* ResizeObserver for dynamic scaling */
+const ro = new ResizeObserver(() => {
+  if (State.gameRunning) {
+    const beltH = document.getElementById('beltArea').clientHeight;
+    State.beltCards.forEach(card => {
+      card.el.style.top = Math.round((beltH - 52) / 2) + 'px';
+    });
+  }
+});
+ro.observe(document.body);
+</script>
+</body>
+</html>
